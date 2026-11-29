@@ -14,6 +14,8 @@ use Atom\View\Html;
 
 final class SidebarItem implements ComponentInterface
 {
+    use IconSlot;
+
     public ?Fragment $content = null;
     public Fragment|string|null $icon = null;
     public AttributeBag $attributes;
@@ -38,11 +40,12 @@ final class SidebarItem implements ComponentInterface
         $content .= Html::tag("span", ["class" => "atom-sidebar-item__label"], $this->label());
 
         $tag = $this->href === "" ? "span" : "a";
+        $active = $this->isActive();
 
         return Html::tag($tag, Html::mergeAttributes([
             "href" => $tag === "a" ? $this->href : null,
-            "class" => Html::classes("atom-sidebar-item", ["is-active" => $this->isActive()], $this->class),
-            "aria-current" => $this->isActive() && $tag === "a" ? "page" : null,
+            "class" => Html::classes("nav-link d-flex align-items-center gap-2", ["active" => $active], $this->class),
+            "aria-current" => $active && $tag === "a" ? "page" : null,
         ], $this->attributes->all()), $content);
     }
 
@@ -88,14 +91,8 @@ final class SidebarItem implements ComponentInterface
 
     private function iconHtml(): string
     {
-        if ($this->icon instanceof Fragment) {
-            return Html::tag("span", ["class" => "atom-sidebar-item__icon"], $this->icon->render());
-        }
+        $icon = $this->renderIconSlot();
 
-        if ($this->icon === null || $this->icon === "") {
-            return "";
-        }
-
-        return Html::tag("span", ["class" => "atom-sidebar-item__icon"], Icon::from($this->icon, $this->paths, $this->icons)->render());
+        return $icon === null ? "" : Html::tag("span", ["class" => "atom-sidebar-item__icon"], $icon);
     }
 }
