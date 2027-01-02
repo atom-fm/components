@@ -83,6 +83,8 @@ final class FormViewTest extends TestCase
         $form->editing = true;
         $html = $this->render('<FormView :form="$form" />', $form);
         self::assertStringContainsString('name="slug"', $html);
+        self::assertStringContainsString('Catalog &amp; slug', $html);
+        self::assertStringContainsString('&lt;Unique&gt;', $html);
     }
 
     public function testMissingTemplateReportsTheFormClass(): void
@@ -126,10 +128,12 @@ final class GeneratedViewForm extends \Atom\Page\Form
     #[FormField("SelectField", "Visibility", optionsFrom: "visibilityOptions()")]
     public string $visibility = "public";
 
-    #[FormField("TextField", "Slug", visibleWhen: "editing")]
+    #[FormField("TextField", labelFrom: "slugLabel", helpFrom: "slugHelp", visibleWhen: "editing")]
     public string $slug = "";
 
     public bool $editing = false;
+    public string $slugLabel = "Catalog & slug";
+    public string $slugHelp = "<Unique>";
 
     /** @return list<array{value: string, text: string}> */
     public function visibilityOptions(): array

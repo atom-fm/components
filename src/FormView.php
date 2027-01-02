@@ -83,6 +83,7 @@ final class FormView extends StructuralComponent
     private function generatedFields(PageForm $form, ReflectionObject $reflection): ?array
     {
         $fields = null;
+        $values = get_object_vars($form);
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             $attribute = $property->getAttributes(FormField::class)[0] ?? null;
             if ($attribute === null || $property->isStatic() || $property->isReadOnly()) {
@@ -91,16 +92,23 @@ final class FormView extends StructuralComponent
 
             $fields ??= [];
             $field = $attribute->newInstance();
-            if ($field->visibleWhen !== null && (get_object_vars($form)[$field->visibleWhen] ?? null) !== true) {
+            if ($field->visibleWhen !== null && ($values[$field->visibleWhen] ?? null) !== true) {
                 continue;
             }
 
+            $properties = [
+                ...$field->attributes,
+                "name" => $property->getName(),
+                "label" => $field->labelFrom === null ? $field->label : $this->fieldText($values, $field->labelFrom, "labelFrom"),
+            ];
+            if ($field->helpFrom !== null) {
+                $properties["help"] = $this->fieldText($values, $field->helpFrom, "helpFrom");
+            }
+
             $attributes = [];
-            foreach ($field->attributes as $name => $value) {
+            foreach ($properties as $name => $value) {
                 $attributes[] = new AttributeNode($name, $value);
             }
-            $attributes[] = new AttributeNode("name", $property->getName());
-            $attributes[] = new AttributeNode("label", $field->label);
             if ($field->optionsFrom !== null) {
                 if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*(?:\(\))?$/D', $field->optionsFrom) !== 1) {
                     throw new ViewRenderException("FormField optionsFrom must name a form property or a no-argument method.");
@@ -111,5 +119,16 @@ final class FormView extends StructuralComponent
         }
 
         return $fields;
+    }
+
+    /** @param array<string, mixed> $values */
+    private function fieldText(array $values, string $source, string $option): string
+    {
+        $value = $values[$source] ?? null;
+        if (!is_string($value)) {
+            throw new ViewRenderException("FormField {$option} must name an initialized public string property. Invalid source: '{$source}'.");
+        }
+
+        return $value;
     }
 }

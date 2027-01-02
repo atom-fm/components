@@ -12,10 +12,12 @@ final readonly class FormField
     /** @param array<string, string|bool> $attributes */
     public function __construct(
         public string $component,
-        public string $label,
+        public string $label = "",
         public array $attributes = [],
         public ?string $optionsFrom = null,
         public ?string $visibleWhen = null,
+        public ?string $labelFrom = null,
+        public ?string $helpFrom = null,
     ) {
     }
 }
